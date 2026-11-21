@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'src', 'data');
-const order = ['core', 'commodore', 'apple', 'atari', 'coleco', 'sinclair', 'timex', 'ti', 'tandy', 'heathkit', 'ibm', 'amstrad', 'acorn', 'dragon', 'msx', 'oric', 'schematics', 'photos', 'video', 'roms'];
+const order = ['core', 'commodore', 'apple', 'atari', 'coleco', 'sinclair', 'timex', 'ti', 'tandy', 'heathkit', 'ibm', 'amstrad', 'acorn', 'dragon', 'msx', 'oric', 'schematics', 'photos', 'video', 'roms', 'whatsnew'];
 const only = process.argv.slice(2);
 
 const window = {};
@@ -451,6 +451,27 @@ for (const [mid, list] of Object.entries(R.photos || {})) {
   });
 }
 /* video.js: the #/video reference. Every signal row needs a source that resolves to a sources entry. */
+/* whatsnew.js: one release per day, newest first, 1-3 items; titles of 6 words or fewer; links to a real page.
+   Whether a change deserves an entry is the author's call (AGENTS.md, "What's New"). */
+{
+  const W = R.whatsnew, f = 'whatsnew';
+  const PAGES = new Set(['search', 'glossary', 'video', 'notes', 'more', 'resources', 'credits', 'about']);
+  if (!Array.isArray(W) || !W.length) err(f, 'must be a non-empty array');
+  else W.forEach((r, i) => {
+    const at = `release ${r && r.date}`;
+    if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || isNaN(Date.parse(r.date))) err(f, `release ${i + 1} needs date YYYY-MM-DD`);
+    else if (i && !(r.date < W[i - 1].date)) err(f, `${at} is out of order or repeats a day (newest first, one per day)`);
+    if (!r || !Array.isArray(r.items) || !r.items.length || r.items.length > 3) { err(f, `${at} needs 1 to 3 items`); return; }
+    for (const it of r.items) {
+      if (!it.title || !it.text) err(f, `${at}: item needs title and text`);
+      else if (it.title.trim().split(/\s+/).length > 6) err(f, `${at}: title "${it.title}" is over 6 words`);
+      if (it.href == null) continue;
+      const [, a, b] = String(it.href).match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || [];
+      const ok = a && (PAGES.has(a) && !b || R.brands.some(x => x.id === a) && (!b || (R.machines[b] && R.machines[b].brand === a)));
+      if (!ok) err(f, `${at}: href ${it.href} is not a page in the app`);
+    }
+  });
+}
 /* roms.js: known-good ROM hashes (docs/data-schema.md, "ROM images"). Hashes and metadata only. */
 const ROM_KEYS = new Set(['part', 'name', 'version', 'chip', 'loc', 'boards', 'size', 'sizeNote', 'crc32', 'sha1', 'source', 'also', 'note', 'verify', 'conflict']);
 for (const [mid, list] of Object.entries(R.roms || {})) {

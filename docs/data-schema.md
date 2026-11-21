@@ -476,3 +476,12 @@ RCS.addPhotos({ c64: [{
   `GFDL 1.2` (with `only` / `or later` if the source says so). A GFDL photo needs the matching license text in
   `photos/GFDL-<version>.txt`. `photos/LICENSES.md` is written by `npm run build` from this file; do not edit it.
 - Photos are not precached. The service worker keeps each one in a runtime cache the first time it is shown.
+
+## What's new
+`src/data/whatsnew.js` sets `RCS.whatsnew`: releases, newest first, one per day.
+```js
+[{ date: '2026-11-21', items: [{ title: 'JiffyDOS sheet', text: 'One plain sentence.', href?: '#/commodore/c64/quickref?at=jiffydos' }] }]
+```
+1 to 3 items per release; a title of 6 words or fewer; `href` must be a page in the app. The app shows a dialog once
+with the releases newer than the last one the device saw (`rb-news` in localStorage), and lists them all on the
+More page. What earns an entry: `AGENTS.md`, "What's New".

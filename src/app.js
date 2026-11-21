@@ -1815,9 +1815,40 @@ function viewCredits() {
 }
 const viewGlossary = focus => head('', 'Glossary', `${Object.keys(D.terms).length} terms used across the pinouts. Anywhere else in the app a dotted word opens the same definition in place.`) +
   `<section class="blk gl"><span class="lbl">Legend</span>${Object.entries(D.terms).map(([id, t]) => `<details id="term-${id}" class="${focus === id ? 'hi' : ''}"${focus === id ? ' open' : ''}><summary><span class="t">${esc(t.term)}</span><span class="s">${esc(t.short)}</span></summary><div class="long">${esc(t.long)}</div></details>`).join('')}</section>`;
+/* ---------- what's new (src/data/whatsnew.js): a dialog, once, with the releases newer than the last one this device
+   saw, and the first section of More. A first visit gets no dialog: everything is new. A device that ran the app
+   before this list existed (a service worker already controls the page) starts from the release before the newest. ---------- */
+const NEWS = arr(D.whatsnew);
+const newsDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const newsList = items => `<ul class="bul wn">${arr(items).map(it => `<li><b>${esc(it.title)}</b><span class="d">${esc(it.text)}</span>${it.href ? `<a class="lnk go" href="${esc(it.href)}">Open &rsaquo;</a>` : ''}</li>`).join('')}</ul>`;
+function newsCheck() {
+  if (!NEWS.length) return;
+  const top = NEWS[0].date;
+  let seen = LS.get('rb-news', null);
+  if (seen == null) { seen = SW && SW.controller && NEWS[1] ? NEWS[1].date : top; LS.set('rb-news', seen); }
+  const fresh = NEWS.filter(r => r.date > seen);
+  if (!fresh.length || !window.HTMLDialogElement) return;
+  const d = document.createElement('dialog');
+  d.className = 'wn-dlg'; d.setAttribute('aria-labelledby', 'wn-t');
+  d.innerHTML = `<div class="wn-in"><span class="lbl" id="wn-t">What's new</span>
+    <button type="button" class="x" data-wn-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <div class="wn-body">${fresh.map(r => `<p class="wn-ver"><b>${newsDate(r.date)}</b></p>${newsList(r.items)}`).join('')}
+    <button type="button" class="wn-ok" data-wn-close autofocus>Got it</button></div></div>`;
+  d.addEventListener('close', () => { LS.set('rb-news', top); d.remove(); });
+  /* the backdrop is the dialog itself (no padding on it), so a click outside the box lands on it */
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-wn-close], a[href]')) d.close(); });
+  document.body.appendChild(d); d.showModal();
+}
+function newsMore() {
+  if (!NEWS.length) return '';
+  const [cur, ...old] = NEWS;
+  return `<section class="blk" id="whats-new"><span class="lbl">What's new</span>
+    <p class="wn-ver mt-0"><b>${newsDate(cur.date)}</b> &middot; running ${esc(rbVersion().v)}</p>${newsList(cur.items)}
+    ${old.length ? `<details class="grp wn-old"><summary>Earlier updates<span class="cnt">${old.length}</span></summary>${old.map(r => `<p class="wn-ver"><b>${newsDate(r.date)}</b></p>${newsList(r.items)}`).join('')}</details>` : ''}</section>`;
+}
 function viewMore() {
   const m = mask(), nNotes = noteKeys().filter(k => noteGet(k)).length, pm = currentMachine();
-  return head('', 'More', '') + `
+  return head('', 'More', '') + newsMore() + `
     <section class="blk"><span class="lbl">Reference</span>
       <div class="legend"><div class="k"><a class="lnk" href="#/glossary">GLOSSARY</a></div><div class="v">Every term, with the long definition</div><div class="k"><a class="lnk" href="#/resources">RESOURCES</a></div><div class="v">Archives and communities, by brand</div><div class="k"><a class="lnk" href="#/about">ABOUT</a></div><div class="v">Version ${esc(rbVersion().v)}, source code and license</div><div class="k"><a class="lnk" href="#/credits">CREDITS</a></div><div class="v">Every archive and document the data was checked against</div><div class="k"><a class="lnk" href="#/video">VIDEO SIGNALS</a></div><div class="v">Composite levels, PAL and NTSC sync timing, RGBI, analog RGB, luma/chroma, RF channels</div></div>
     </section>
@@ -2561,6 +2592,7 @@ window.addEventListener('resize', () => {
 });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 render();
+newsCheck();
 /* after fonts and layout settle: bring a deep-linked pad above the phone panel, then route the trace */
 window.addEventListener('load', () => { plccIntoView($('svg.dip .pin.sel')); if ((state.ctx.chip || state.conn) && PANEL_MQ.matches) padIntoView(); drawWire(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const s = $('svg.dip.turned'); if (s) upright(s); drawWire(); });
