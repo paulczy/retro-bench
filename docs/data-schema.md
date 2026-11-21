@@ -201,6 +201,19 @@ map and a color table) cites both, the second as `also: { label, url }`.
 For a machine without BASIC (a robot, an IBM PC) use `basic.dialect` for whatever the built-in language or
 monitor is (HERO monitor commands, IBM Cassette BASIC / DOS commands) and keep the same shape.
 
+### quickref.jiffydos (optional)
+```js
+{ name: 'JiffyDOS V6.01', intro: 'one or two sentences',
+  manual: { label: "JiffyDOS User's Manual V6.01 (CMD, 1989)", url },        // every line's `p` is a page of this
+  docs?: { fd: { label, url, anchor?: true } },                              // other documents; a line sets doc: 'fd'
+  bench: [{ text, p, doc?, only?: ['c64', 'c128'] }],                        // repair notes: how to tell it is fitted
+  groups: [{ group: 'Load and save', note?, items: [{ cmd: '/name', does: '...', p: 33, doc?, only? }] }] }
+```
+A replacement ROM's command sheet, shared by every machine it was sold for (set once at the end of
+`commodore.js`). Shown as its own section on the Ref page; `only` keeps a line to some machines. Each group
+cites its pages under it, one link per document; `anchor: true` adds `#page=` (the JiffyDOS host asks for
+links to its page only, so that manual takes none). Log: `docs/verification/jiffydos.md`.
+
 ## Sources, in order of trust
 1. The manufacturer's technical or service manual and schematics (cite in `verifiedAgainst`).
 2. The chip's own datasheet.

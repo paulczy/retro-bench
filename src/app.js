@@ -673,6 +673,9 @@ function buildIndex() {
     for (const k of arr(q.keys)) ix.push({ group: 'Keys', title: k.keys, sub: `${m.name}: ${k.does}`, keys: '', href: `${mPath(m)}/quickref?at=keys`, ...flags(k) });
     for (const r of arr(q.memory)) ix.push({ group: 'Memory', title: `${r.range}  ${r.what}`, sub: m.name, keys: r.what, href: `${mPath(m)}/quickref?at=memory`, mono: true });
   }
+  /* JiffyDOS is one sheet on several machines: index it once, on the first machine that has it */
+  const jm = Object.keys(D.quickref).map(id => D.machines[id]).find(m => m && D.quickref[m.id].jiffydos);
+  if (jm) for (const g of arr(D.quickref[jm.id].jiffydos.groups)) for (const e of arr(g.items)) ix.push({ group: 'Commands', title: e.cmd, sub: `JiffyDOS: ${e.does}`, keys: `jiffydos ${g.group}`, href: `${mPath(jm)}/quickref?at=jiffydos`, mono: true, ...flags(e) });
   for (const [id, t] of Object.entries(D.terms)) ix.push({ group: 'Glossary', title: t.term, sub: t.short, keys: id + ' ' + t.long, href: `#/glossary?term=${id}` });
   for (const mid of Object.keys(D.connectors)) {
     const m = D.machines[mid]; if (!m) continue;
@@ -1565,7 +1568,26 @@ function viewQuickref(m) {
   const keys = `<section class="blk keys" id="keys"><span class="lbl">Keys</span>${arr(q.keys).length ? `<div class="legend">${q.keys.map(k => `<div class="k silk">${keycaps(k.keys)}</div><div class="v">${esc(rt(k.does))}${vmark(k)}${disagree(k)}</div>`).join('')}</div>` : '<p class="note mt-0">No keys captured.</p>'}</section>`;
   const mem = `<section class="blk" id="memory"><span class="lbl">Memory map</span>${arr(q.memory).length ? `<div class="memmap">${q.memory.map((r, i) => `<div class="k${i === q.memory.length - 1 ? ' last' : ''}">${esc(r.range)}</div><div>${esc(rt(r.what))}</div>`).join('')}</div>` : '<p class="note mt-0">No memory map captured.</p>'}</section>`;
   const src = arr(q.sources).length ? `<section class="blk"><span class="lbl">Sources</span>${sourceList(q.sources, '')}</section>` : '';
-  return top + first + cmds + keys + mem + src + sharedNote(shared);
+  return top + first + cmds + keys + mem + jiffyBlk(m, q.jiffydos) + src + sharedNote(shared);
+}
+/* JiffyDOS: the replacement Kernal and drive ROMs, one sheet shared by the machines it was sold for. Lines marked
+   `only` show on those machines; each group cites its manual pages. */
+function jiffyBlk(m, J) {
+  if (!J) return '';
+  const ok = x => !x.only || x.only.includes(m.id);
+  const lnk = d => `<a class="lnk" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">${esc(d.label)}</a>`;
+  /* one link per document: its pages listed, the link opens the first (when the host allows a page anchor) */
+  const cite = list => `<p class="tin sm jcite">${[[null, J.manual], ...Object.entries(J.docs || {})].map(([k, d]) => {
+    const p = [...new Set(list.filter(x => (x.doc || null) === k && x.p).map(x => x.p))].sort((a, b) => a - b);
+    return p.length ? lnk({ label: `${d.label}, p. ${p.join(', ')}`, url: d.anchor ? `${d.url}#page=${p[0]}` : d.url }) : '';
+  }).filter(Boolean).join('; ')}</p>`;
+  const cap = s => (/^(CTRL|SHIFT|RUN\/STOP|F\d$)/.test(s) ? `<div class="k silk">${keycaps(s)}</div>` : `<div class="k">${esc(s)}</div>`);
+  const groups = arr(J.groups).map(g => ({ ...g, items: arr(g.items).filter(ok) })).filter(g => g.items.length);
+  const bench = arr(J.bench).filter(ok);
+  return `<section class="blk" id="jiffydos"><span class="lbl">JiffyDOS</span>
+    <p class="mt-0">${esc(J.intro)}</p>
+    ${bench.length ? `<h3 class="jh">On the bench</h3><ul class="bul">${bench.map(b => `<li>${esc(b.text)}${vmark(b)}</li>`).join('')}</ul>${cite(bench)}` : ''}
+    <div class="jgrid">${groups.map(g => `<div><h3 class="jh">${esc(g.group)}${g.note ? ` <span class="tin">${esc(g.note)}</span>` : ''}</h3><div class="legend">${g.items.map(e => `${cap(e.cmd)}<div class="v">${esc(e.does)}${vmark(e)}${disagree(e)}</div>`).join('')}</div>${cite(g.items)}</div>`).join('')}</div></section>`;
 }
 function keycaps(s) {
   /* "CTRL + 1-8" becomes keycaps; prose-like entries stay one cap */

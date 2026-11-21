@@ -5239,4 +5239,112 @@ RCS.add({
   };
   for (const [mid, m] of Object.entries(M)) RCS.power[mid].measured = m;
 }
+/* JiffyDOS (CMD, 1989): the replacement Kernal and drive ROMs. One sheet, shown on the Ref page of every machine it was
+   sold for that is in the app. `p` is the page of the JiffyDOS User's Manual V6.01 (the retypeset searchable edition;
+   printed page = PDF page). Jim Brain, who licenses JiffyDOS today, asks that only the go4retro page is linked, so the
+   page number lives in the label. `only` limits a line to some machines. Log: docs/verification/jiffydos.md */
+{
+  const MAN = 'https://www.go4retro.com/?p=54';
+  const CMDFD = 'https://portcommodore.com/rcarlsen/cbm/CMD%20HARDWARE/FD2000%20FD4000%20disk%20drive/CMD_FD-Series_Disk_Drives_Users_Manual_4th_Edition.pdf';
+  const C = ['c64', 'c128'], D = ['c1541', 'c1571', 'c1581'];
+  const JD = {
+    name: 'JiffyDOS V6.01',
+    manual: { label: "JiffyDOS User's Manual V6.01 (CMD, 1989)", url: MAN },
+    docs: { fd: { label: "CMD FD-Series Disk Drives User's Manual, 4th ed.", url: CMDFD, anchor: true } },
+    intro: 'Typed at READY. on a computer with the JiffyDOS Kernal switched in. "name" is a file name; commands act on the default drive (device 8 at power-up).',
+    bench: [
+      { text: 'Sign-on "JiffyDOS V6.01 (C) 1989 CMD" means the JiffyDOS Kernal is selected; the normal BASIC banner means the stock Kernal.', p: 12, only: C },
+      { text: '@ right after the drive powers up reads 73, JIFFYDOS 5.0 1541,00,00 with JiffyDOS switched in, or 73, CBM DOS V2.6 1541,00,00 stock. The V6 drive ROM still reports 5.0.', p: 12, only: ['c64', 'c128', 'c1541'] },
+      { text: 'A 1571 or 1581 with JiffyDOS has no switch: it follows the computer, stock or JiffyDOS, by itself.', p: 12, only: ['c64', 'c128', 'c1571', 'c1581'] },
+      { text: 'The Datasette does not work with the JiffyDOS Kernal: any tape command gives ILLEGAL DEVICE NUMBER ERROR. Switch to the stock Kernal before blaming the tape port.', p: 13, only: C },
+      { text: 'Flip the Kernal switch with the power off. At READY. it can be done live: @Q, then flip to stock; or flip to JiffyDOS, then SYS 58551 (SYS 65137 in 128 mode). Never while a drive is working: the system hangs.', p: 13, only: C },
+      { text: 'A program that will not load (heavy copy protection) usually loads with the computer and drive switched back to stock.', p: 28 },
+      { text: 'Going from 128 mode to 64 mode, hold C= and press reset; GO64 leaves a 1571 in 1571 mode, which is slower in 64 mode. @"U0>M0" puts it back in 1541 mode.', p: 28, only: ['c128', 'c1571'] },
+    ],
+    groups: [
+      { group: 'Load and save', items: [
+        { cmd: '@$', does: 'Directory, without touching the program in memory.', p: 32 },
+        { cmd: '@$:T*', does: 'Only the files that match (pattern or wild card).', p: 33 },
+        { cmd: '↑name', does: 'Load and run a BASIC program.', p: 34 },
+        { cmd: '/name', does: 'Load a BASIC program (LOAD"name",8).', p: 33 },
+        { cmd: '%name', does: 'Load machine code (LOAD"name",8,1); BASIC pointers are kept.', p: 34 },
+        { cmd: '£name', does: 'Load machine code and run it from its load address. (The summary on p. 50 misprints the key as |.)', p: 35 },
+        { cmd: '←name', does: 'Save a BASIC program.', p: 34 },
+        { cmd: "'name", does: 'Verify the program in memory against the disk.', p: 35 },
+        { cmd: 'SHIFT + RUN/STOP', does: 'Load and run the first program on disk (LOAD":*",8,1 and RUN). C= works too in 64 mode.', p: 35 },
+        { cmd: '@O', does: 'Un-NEW: bring back a BASIC program lost to NEW or a reset, before typing any new lines.', p: 36 },
+      ] },
+      { group: 'Read from disk', items: [
+        { cmd: '@T:name', does: 'List a text (ASCII) file.', p: 36 },
+        { cmd: '@D:name', does: 'List a BASIC program from disk without loading it.', p: 35 },
+        { cmd: 'CTRL (hold)', does: 'Pause any listing; let go to carry on.', p: 15 },
+        { cmd: 'CTRL + S', does: 'Freeze the listing; any other key restarts it.', p: 15 },
+        { cmd: 'CTRL + S, then W', does: 'Single step: one line per W while CTRL stays down.', p: 16 },
+        { cmd: 'RUN/STOP', does: 'End the listing.', p: 16 },
+      ] },
+      { group: 'Drive', items: [
+        { cmd: '@', does: 'Read the drive status (error channel). Also stops the flashing error light.', p: 33 },
+        { cmd: '@I', does: 'Initialize. Read @ first: this clears the error.', p: 36 },
+        { cmd: '@UJ', does: 'Reset the drive. Older 1541s may need @U: instead.', p: 37 },
+        { cmd: '@V', does: 'Validate: free the blocks lost to unclosed files.', p: 37 },
+        { cmd: '@N:name,id', does: 'Format a disk (full).', p: 37 },
+        { cmd: '@N:name', does: 'Short format: clear the directory of a formatted disk.', p: 38 },
+        { cmd: '@N2:name,id', does: 'Format both sides on a JiffyDOS 1571 in 1541 mode.', p: 38, only: ['c64', 'c128', 'c1571'] },
+        { cmd: '@#9', does: 'Make device 9 the default drive.', p: 32 },
+        { cmd: 'CTRL + D', does: 'Step the default to the next drive and show its number.', p: 32 },
+        { cmd: '@B', does: 'Stop the 1541 head rattle on errors (64 mode). @UJ turns it back on.', p: 39, only: ['c64', 'c128', 'c1541'] },
+        { cmd: '@G7', does: 'Set the sector interleave (0-16) on the default drive; @G0 restores the JiffyDOS value. 1541 and 1571 only.', p: 40 },
+        { cmd: '@"command"', does: 'Send any drive command, in quotes.', p: 45 },
+        { cmd: '@"$:*",9', does: 'Any quoted command can name a drive after a comma, without changing the default.', p: 47 },
+      ] },
+      { group: 'Files', items: [
+        { cmd: '@S:name', does: 'Scratch (delete). Wild cards and lists work: @S:T*, @S:A,B.', p: 41 },
+        { cmd: '@R:new=old', does: 'Rename.', p: 41 },
+        { cmd: '@C:new=old', does: 'Copy a file on the same disk.', p: 41 },
+        { cmd: '@C:out=f1,f2', does: 'Join data or text files into one (not programs).', p: 41 },
+        { cmd: '@L:name', does: 'Lock or unlock a file (locked files show <).', p: 42 },
+      ] },
+      { group: 'Copy between drives', items: [
+        { cmd: '@X9', does: 'Set the destination drive (here 9).', p: 39 },
+        { cmd: '*"name"PRG', does: 'Copy one file to the destination (PRG, SEQ, REL or USR).', p: 39 },
+        { cmd: '@$, then *', does: 'Or list the directory, type * at the start of a file\'s line and press RETURN.', p: 19 },
+        { cmd: '/$', does: 'Load the directory as a program (replaces BASIC in memory). Not @$.', p: 19 },
+        { cmd: 'LIST', does: 'Show it.', p: 19 },
+        { cmd: 'CTRL + W', does: 'Mark or unmark the file on the cursor line (cursor at the far left).', p: 40 },
+        { cmd: 'CTRL + A', does: 'Mark or unmark every file.', p: 40 },
+        { cmd: 'RUN', does: 'Copy the marked files.', p: 19 },
+      ] },
+      { group: 'Printer', items: [
+        { cmd: '@P', does: 'Send listings to the printer (device 4); @P again returns to the screen. @P,5,7: device 5, secondary address 7.', p: 43 },
+        { cmd: 'CTRL + P', does: 'Print the text screen (printer on device 4).', p: 43 },
+      ] },
+      { group: 'Function keys', items: [
+        { cmd: 'F1', does: 'Directory.', p: 13 },
+        { cmd: 'F2', does: 'List a BASIC program from disk.', p: 14 },
+        { cmd: 'F3', does: 'Load a BASIC program.', p: 13 },
+        { cmd: 'F4', does: 'List a text file.', p: 14 },
+        { cmd: 'F5', does: 'Load and run a BASIC program.', p: 14 },
+        { cmd: 'F6', does: 'Save a BASIC program.', p: 14 },
+        { cmd: 'F7', does: 'Load a machine-code program.', p: 14 },
+        { cmd: 'F8', does: 'Scratch a file.', p: 14 },
+        { cmd: 'Directory, then key', does: 'Cursor to a file in a listed directory, press the key, then RETURN: no typing the name.', p: 14 },
+      ] },
+      { group: 'Switch off and on', items: [
+        { cmd: '@Q', does: 'Turn off the JiffyDOS commands and keys. Fast loading stays on.', p: 44 },
+        { cmd: '@F', does: 'Turn off the function keys (128 mode: back to the standard keys).', p: 43 },
+        { cmd: 'SYS 58451', does: 'Commands back on, 64 mode (not the keys).', p: 44 },
+        { cmd: 'SYS 58551', does: 'Commands and function keys back on, 64 mode.', p: 44 },
+        { cmd: 'SYS 65137', does: 'Commands and function keys back on, 128 mode.', p: 44, only: ['c128', ...D] },
+      ] },
+      { group: 'Partitions', note: '1581 and CMD drives.', items: [
+        { cmd: '@/0:name', does: 'Go into a 1581 partition.', p: 48, only: ['c64', 'c128', 'c1581'] },
+        { cmd: '@/', does: 'Back to the 1581 root.', p: 48, only: ['c64', 'c128', 'c1581'] },
+        { cmd: '@$=P', does: 'List the partitions (CMD drives).', doc: 'fd', p: 50 },
+        { cmd: '@CP2', does: 'Change to partition 2 (CMD drives).', doc: 'fd', p: 45 },
+        { cmd: '@CD:dir', does: 'Change directory (CMD drives).', doc: 'fd', p: 55 },
+      ] },
+    ],
+  };
+  for (const mid of [...C, ...D]) if (RCS.quickref[mid]) RCS.quickref[mid].jiffydos = JD;
+}
 })();

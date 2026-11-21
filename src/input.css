@@ -164,6 +164,13 @@
   .legend .k.silk { color: var(--silk); }
   .legend .v b { font-weight: 500; }
   .legend .v { min-width: 0; overflow-wrap: anywhere; }
+  /* JiffyDOS sheet: groups two across on a wide screen, each with its own small heading */
+  .jgrid { display: grid; gap: 26px 40px; margin-top: 22px; }
+  @media (min-width: 1024px) { .jgrid { grid-template-columns: 1fr 1fr; } }
+  .jh { font: 500 16px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--silk); padding-bottom: 6px; margin: 18px 0 2px; border-bottom: 1px solid var(--silk-25); }
+  .jgrid .jh { margin-top: 0; }
+  .jh .tin { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .jcite { margin: 6px 0 0; }
   .legend.tri { grid-template-columns: max-content fit-content(45%) 1fr; }
   .legend.tri > :nth-child(-n+3) { border-top: 0; }
   .legend.tri .v3 { padding-right: 0; }

@@ -295,6 +295,18 @@ for (const [cid, c] of Object.entries(R.chips)) {
 for (const [cid, c] of Object.entries(R.chips)) { checkSources(`chip ${cid}`, c.datasheets); for (const p of c.pins || []) if (p.conflict) warn(`chip ${cid}`, `pin ${p.n} conflict: ${p.conflict}`); }
 for (const [mid, q] of Object.entries(R.quickref)) checkSources(`quickref ${mid}`, q.sources);
 for (const [mid, q] of Object.entries(R.quickref)) {
+  /* jiffydos: one shared sheet; every line cites a page (p) of the manual, or of docs[doc] */
+  const J = q.jiffydos;
+  if (J) {
+    const f = `quickref ${mid} jiffydos`;
+    if (!J.manual || !/^https?:\/\//.test(J.manual.url || '')) err(f, 'needs manual { label, url }');
+    for (const x of [...[].concat(J.bench || []), ...[].concat(J.groups || []).flatMap(g => { if (!g.group || !Array.isArray(g.items)) err(f, 'group needs group and items'); return g.items || []; })]) {
+      if (!x.text && !(x.cmd && x.does)) err(f, `line needs text, or cmd and does: ${JSON.stringify(x).slice(0, 80)}`);
+      if (!Number.isInteger(x.p)) err(f, `${x.cmd || x.text} has no page`);
+      if (x.doc && !(J.docs && J.docs[x.doc] && /^https?:\/\//.test(J.docs[x.doc].url || ''))) err(f, `${x.cmd || x.text}: unknown doc ${x.doc}`);
+      if (x.only && !x.only.every(id => R.machines[id])) err(f, `${x.cmd || x.text}: unknown machine in only`);
+    }
+  }
   for (const k of ['firstLook', 'keys', 'basic', 'memory']) if (!q[k]) err(`quickref ${mid}`, `missing ${k}`);
   if (q.basic) for (const k of ['dialect', 'essentials', 'groups', 'quirks']) if (!q.basic[k]) err(`quickref ${mid}`, `basic missing ${k}`);
   /* boot: what the machine powers up into; firstBoot: the short type-in checklist after a repair */
