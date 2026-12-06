@@ -2,6 +2,11 @@
    One release per day, newest first: { date: 'YYYY-MM-DD', items: [{ title, text, href? }] }, 1 to 3 items.
    Only what a user would notice: new features, major fixes, data corrections. Rules: AGENTS.md, "What's New". */
 RCS.whatsnew = [
+  { date: '2026-12-06', items: [
+    { title: 'More 1541 fault finding', text: 'New 1541 symptoms from the Commodore service manual: read failures, a head that will not step, faults when warm, write-protect errors and performance-test errors.', href: '#/commodore/c1541' },
+    { title: 'More C64 fault finding', text: 'New C64 symptoms for RESTORE and reset, the Datasette, cartridges, OUT OF MEMORY and faults that start after warm-up.', href: '#/commodore/c64' },
+    { title: 'Read-chain and reset chip pinouts', text: 'Pinouts for the 1541 read chips (592, 311, 9602) and the C64 556 reset and RESTORE timer.', href: '#/commodore/c1541' },
+  ] },
   { date: '2026-11-21', items: [
     { title: 'JiffyDOS sheet', text: 'Every JiffyDOS command on the C64, C128, 1541, 1571 and 1581 Ref pages, with bench notes for telling it is installed.', href: '#/commodore/c64/quickref?at=jiffydos' },
   ] },
