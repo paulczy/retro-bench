@@ -3,7 +3,7 @@
 // time: two-digit year plus day of year. <rev> counts that day's commits up to and including it, so the first
 // deploy of 30 Oct 2026 is v0.26303.1. Only CI (GitHub Actions) stamps a number; a local build writes "dev"
 // so commits do not churn this file. Needs the full git history (actions/checkout fetch-depth: 0).
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, appendFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const TZ = 'America/Chicago';
@@ -20,4 +20,6 @@ if (process.env.CI) {
 }
 writeFileSync(new URL('../src/version.js', import.meta.url),
   `/* Written by scripts/version.mjs at build time. Local builds say "dev"; the GitHub Pages build stamps the version. */\nwindow.RB_VERSION = ${JSON.stringify(out)};\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `v=${out.v}
+`);   // the release job tags this version
 console.log(`version: ${out.v}`);

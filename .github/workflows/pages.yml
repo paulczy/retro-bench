@@ -20,6 +20,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      version: ${{ steps.build.outputs.v }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +31,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build   # Tailwind, then the service worker precache list and version
+      - id: build
+        run: npm run build   # Tailwind, then the service worker precache list and version (also sets output v)
       - name: Stage the site (repo minus node_modules and git metadata)
         run: rsync -a --exclude node_modules --exclude .git --exclude .github --exclude _site ./ _site/
       - uses: actions/configure-pages@v5
@@ -38,3 +41,21 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the tag and the release; only this job can write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags and history for the release notes
+      - name: Tag and publish the GitHub release (skipped if this version already has one)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.deploy.outputs.version }}
+        run: |
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V already released"; exit 0; fi
+          node scripts/release-notes.mjs "$V" "$GITHUB_SHA" > notes.md
+          gh release create "$V" --target "$GITHUB_SHA" --title "$V" --notes-file notes.md
